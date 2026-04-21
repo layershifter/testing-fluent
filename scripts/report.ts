@@ -123,12 +123,25 @@ interface ChunkReport {
 
 interface AppReport {
   app: string;
+  description: string | null;
   rows: ChunkReport[];
   tabsterInMain: Array<{ bundler: Bundler; chunk: string; bytes: number }>;
   pass: boolean;
 }
 
+function readAppDescription(app: string): string | null {
+  const pkgPath = resolve(ROOT, 'apps', app, 'package.json');
+  try {
+    const raw = readFileSync(pkgPath, 'utf8');
+    const parsed = JSON.parse(raw) as { description?: unknown };
+    return typeof parsed.description === 'string' ? parsed.description : null;
+  } catch {
+    return null;
+  }
+}
+
 async function buildReport(app: string): Promise<AppReport> {
+  const description = readAppDescription(app);
   const rows: ChunkReport[] = [];
   for (const bundler of BUNDLERS) {
     const distDir = resolve(ROOT, 'dist', bundler, app);
@@ -142,7 +155,7 @@ async function buildReport(app: string): Promise<AppReport> {
   const tabsterInMain = rows
     .filter((r) => r.role === 'main' && (r.packages['tabster'] ?? 0) > 0)
     .map((r) => ({ bundler: r.bundler, chunk: r.chunk, bytes: r.packages['tabster'] }));
-  return { app, rows, tabsterInMain, pass: tabsterInMain.length === 0 };
+  return { app, description, rows, tabsterInMain, pass: tabsterInMain.length === 0 };
 }
 
 function formatBytes(n: number): string {
@@ -172,7 +185,11 @@ function renderTable(report: AppReport): string {
   );
   const pad = (cells: string[]) =>
     cells.map((c, i) => c.padEnd(widths[i])).join('  ');
-  const lines = [pad(header), pad(widths.map((w) => '-'.repeat(w)))];
+  const lines: string[] = [];
+  lines.push(`App: ${report.app}`);
+  if (report.description) lines.push(`Description: ${report.description}`);
+  lines.push('');
+  lines.push(pad(header), pad(widths.map((w) => '-'.repeat(w))));
   for (const row of rows) lines.push(pad(row));
 
   const totals = new Map<Bundler, number>();
