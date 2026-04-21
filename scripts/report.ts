@@ -188,14 +188,17 @@ function renderTable(report: AppReport): string {
   lines.push(pad(header), pad(widths.map((w) => '-'.repeat(w))));
   for (const row of rows) lines.push(pad(row));
 
-  const totals = new Map<Bundler, number>();
-  for (const r of report.rows) totals.set(r.bundler, (totals.get(r.bundler) ?? 0) + r.raw);
+  const mainTotals = new Map<Bundler, number>();
+  const lazyTotals = new Map<Bundler, number>();
+  for (const r of report.rows) {
+    const bucket = r.role === 'main' ? mainTotals : lazyTotals;
+    bucket.set(r.bundler, (bucket.get(r.bundler) ?? 0) + r.raw);
+  }
+  const fmtTotals = (m: Map<Bundler, number>) =>
+    BUNDLERS.map((b) => `${b} ${formatBytes(m.get(b) ?? 0)}`).join(' | ');
   lines.push('');
-  lines.push(
-    `Totals (raw): ${[...totals.entries()]
-      .map(([b, n]) => `${b} ${formatBytes(n)}`)
-      .join(' | ')}`,
-  );
+  lines.push(`Totals main (raw): ${fmtTotals(mainTotals)}`);
+  lines.push(`Totals lazy (raw): ${fmtTotals(lazyTotals)}`);
   lines.push('');
   if (report.pass) {
     lines.push('tabster check: PASS — no main chunk contains tabster');
