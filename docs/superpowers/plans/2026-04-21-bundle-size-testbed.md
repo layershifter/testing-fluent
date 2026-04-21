@@ -134,10 +134,11 @@ Expected: exits 0 (no files to check yet, but config is valid).
 - [ ] **Step 6: Commit**
 
 ```bash
-git init
 git add package.json tsconfig.json .gitignore pnpm-lock.yaml
 git commit -m "chore: initialize project with bundler toolchains and Fluent deps"
 ```
+
+(The git repo is already initialized in the current working tree — no `git init` needed.)
 
 ---
 
@@ -1020,7 +1021,6 @@ git commit -m "feat(report): unified table output, JSON dump, tabster assertion"
 ## Task 9: End-to-end wiring
 
 **Files:**
-- Modify: `package.json`
 - Modify: `scripts/build.ts`
 
 - [ ] **Step 1: Make the `all` target also run the report**
@@ -1059,7 +1059,7 @@ If any criterion fails, fix and re-verify before the final commit.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add package.json scripts/build.ts
+git add scripts/build.ts
 git commit -m "feat(build): run report automatically after 'all' builds"
 ```
 
