@@ -1,6 +1,6 @@
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join, relative } from 'node:path';
-import { gzipSync, brotliCompressSync } from 'node:zlib';
+import { gzipSync } from 'node:zlib';
 import { explore } from 'source-map-explorer';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -48,14 +48,12 @@ export function classifyChunks(distDir: string): ChunkFile[] {
 interface SizeRow {
   raw: number;
   gzip: number;
-  brotli: number;
 }
 
 export function measure(buf: Buffer): SizeRow {
   return {
     raw: buf.length,
     gzip: gzipSync(buf, { level: 9 }).length,
-    brotli: brotliCompressSync(buf).length,
   };
 }
 
@@ -117,7 +115,6 @@ interface ChunkReport {
   role: 'main' | 'lazy';
   raw: number;
   gzip: number;
-  brotli: number;
   packages: PackageBytes;
 }
 
@@ -170,14 +167,13 @@ function tabsterCell(packages: PackageBytes): string {
 }
 
 function renderTable(report: AppReport): string {
-  const header = ['bundler', 'chunk', 'role', 'raw', 'gzip', 'brotli', 'tabster'];
+  const header = ['bundler', 'chunk', 'role', 'raw', 'gzip', 'tabster'];
   const rows = report.rows.map((r) => [
     r.bundler,
     r.chunk,
     r.role,
     formatBytes(r.raw),
     formatBytes(r.gzip),
-    formatBytes(r.brotli),
     tabsterCell(r.packages),
   ]);
   const widths = header.map((h, i) =>
@@ -220,9 +216,6 @@ async function main(): Promise<void> {
   }
   const report = await buildReport(app);
   console.log(renderTable(report));
-  const jsonPath = resolve(ROOT, 'dist', `report-${app}.json`);
-  writeFileSync(jsonPath, JSON.stringify(report, null, 2));
-  console.log(`\nwrote ${relative(ROOT, jsonPath)}`);
   if (!report.pass) process.exit(1);
 }
 
