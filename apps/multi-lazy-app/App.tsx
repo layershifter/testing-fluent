@@ -2,13 +2,13 @@ import { lazy, Suspense } from 'react';
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 
 const LazyAppA = lazy(() =>
-  import('./LazyAppA').then((m) => ({ default: m.LazyAppA })),
+  import(/* webpackChunkName: "LazyAppA" */ './LazyAppA').then((m) => ({ default: m.LazyAppA })),
 );
 const LazyAppB = lazy(() =>
-  import('./LazyAppB').then((m) => ({ default: m.LazyAppB })),
+  import(/* webpackChunkName: "LazyAppB" */ './LazyAppB').then((m) => ({ default: m.LazyAppB })),
 );
 const LazyAppC = lazy(() =>
-  import('./LazyAppC').then((m) => ({ default: m.LazyAppC })),
+  import(/* webpackChunkName: "LazyAppC" */ './LazyAppC').then((m) => ({ default: m.LazyAppC })),
 );
 
 export const App = () => (

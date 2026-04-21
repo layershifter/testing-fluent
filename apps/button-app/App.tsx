@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { FluentProvider, webLightTheme, Button, Input } from '@fluentui/react-components';
 
 const LazyButton = lazy(() =>
-  import('./LazyButton').then((m) => ({ default: m.LazyButton })),
+  import(/* webpackChunkName: "LazyButton" */ './LazyButton').then((m) => ({ default: m.LazyButton })),
 );
 
 export const App = () => (
