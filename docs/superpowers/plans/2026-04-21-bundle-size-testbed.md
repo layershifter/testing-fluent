@@ -822,7 +822,10 @@ interface PackageBytes {
 }
 
 export async function attributeChunk(jsPath: string): Promise<PackageBytes> {
-  const result = await explore(jsPath, { output: { format: 'json' } });
+  const result = await explore(jsPath, {
+    output: { format: 'json' },
+    noBorderChecks: true,
+  });
   if (!('bundles' in result) || result.bundles.length === 0) return {};
   const files = result.bundles[0].files;
   const totals: PackageBytes = {};
@@ -835,7 +838,9 @@ export async function attributeChunk(jsPath: string): Promise<PackageBytes> {
 }
 ```
 
-Note: `source-map-explorer`'s JSON output shape is `{ bundles: [{ files: { [path]: { size } } }] }`. The `typeof meta === 'number'` branch is defensive for older versions that returned raw numbers.
+Notes:
+- `source-map-explorer`'s JSON output shape is `{ bundles: [{ files: { [path]: { size } } }] }`. The `typeof meta === 'number'` branch is defensive for older versions that returned raw numbers.
+- `noBorderChecks: true` disables `source-map-explorer` 2.5.3's strict `InvalidMappingColumn` validation. Minified bundles from all three bundlers regularly emit source-map mapping columns that exceed line length (a common quirk, not a real bug). Without this option, `explore()` throws on every chunk. The option is real but undocumented in the TypeScript types — cast to `Parameters<typeof explore>[1]` or use `as any` on the options object if TypeScript complains.
 
 - [ ] **Step 4: Wire attribution into `main`**
 
