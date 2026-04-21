@@ -1,7 +1,9 @@
 import webpack from 'webpack';
+import { rspack } from '@rspack/core';
 import { build as viteBuild } from 'vite';
 import { createViteConfig } from '../configs/vite.config';
 import { createWebpackConfig } from '../configs/webpack.config';
+import { createRspackConfig } from '../configs/rspack.config';
 
 type Bundler = 'vite' | 'webpack' | 'rspack' | 'all';
 
@@ -16,6 +18,21 @@ function buildWebpack(app: string): Promise<void> {
     webpack(createWebpackConfig(app), (err, stats) => {
       if (err) return reject(err);
       if (!stats) return reject(new Error('webpack: no stats'));
+      if (stats.hasErrors()) {
+        return reject(new Error(stats.toString({ colors: false, errors: true })));
+      }
+      console.log(stats.toString({ colors: false, chunks: false, modules: false }));
+      resolvePromise();
+    });
+  });
+}
+
+function buildRspack(app: string): Promise<void> {
+  console.log(`[rspack] building ${app}`);
+  return new Promise((resolvePromise, reject) => {
+    rspack(createRspackConfig(app), (err, stats) => {
+      if (err) return reject(err);
+      if (!stats) return reject(new Error('rspack: no stats'));
       if (stats.hasErrors()) {
         return reject(new Error(stats.toString({ colors: false, errors: true })));
       }
@@ -40,8 +57,13 @@ async function main(): Promise<void> {
       await buildWebpack(app);
       break;
     case 'rspack':
+      await buildRspack(app);
+      break;
     case 'all':
-      throw new Error(`bundler '${bundler}' not wired yet`);
+      await buildVite(app);
+      await buildWebpack(app);
+      await buildRspack(app);
+      break;
     default:
       throw new Error(`unknown bundler: ${bundler}`);
   }
