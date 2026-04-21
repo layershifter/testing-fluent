@@ -25,18 +25,21 @@ function listJsFiles(dir: string): string[] {
 
 function findEntryScript(htmlPath: string): string | null {
   const html = readFileSync(htmlPath, 'utf8');
-  const match = html.match(/<script[^>]*\bsrc=["']([^"']+\.m?js)["']/i);
+  const match = html.match(/<script[^>]*\ssrc=["']([^"']+\.m?js)["']/i);
   return match ? match[1] : null;
 }
 
 export function classifyChunks(distDir: string): ChunkFile[] {
   const htmlPath = join(distDir, 'index.html');
   const entryHref = findEntryScript(htmlPath);
-  const entryBase = entryHref ? entryHref.replace(/^\.?\/?/, '') : null;
+  if (entryHref === null) {
+    throw new Error(`classifyChunks: no <script src="*.js"> found in ${htmlPath}`);
+  }
+  const entryBase = entryHref.replace(/^\.?\/?/, '');
 
   return listJsFiles(distDir).map((absPath) => {
     const relPath = relative(distDir, absPath).replace(/\\/g, '/');
-    const isEntry = entryBase !== null && relPath === entryBase;
+    const isEntry = relPath === entryBase;
     return { absPath, relPath, role: isEntry ? 'main' : 'lazy' };
   });
 }
