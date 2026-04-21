@@ -72,7 +72,6 @@ Write `package.json`:
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@rspack/cli": "^1.0.0",
     "@rspack/core": "^1.0.0",
     "@swc/core": "^1.7.0",
     "@types/node": "^22.0.0",
@@ -85,8 +84,7 @@ Write `package.json`:
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
     "vite": "^5.4.0",
-    "webpack": "^5.94.0",
-    "webpack-cli": "^5.1.0"
+    "webpack": "^5.94.0"
   }
 }
 ```
@@ -126,12 +124,7 @@ pnpm-lock.yaml.bak
 Run: `pnpm install`
 Expected: installs cleanly, creates `pnpm-lock.yaml` and `node_modules`. No peer-dep errors. If any version in `package.json` above fails to resolve on the current registry, bump to the latest available major within the same range and rerun.
 
-- [ ] **Step 5: Verify TypeScript compiles (no code yet)**
-
-Run: `pnpm exec tsc --noEmit`
-Expected: exits 0 (no files to check yet, but config is valid).
-
-- [ ] **Step 6: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add package.json tsconfig.json .gitignore pnpm-lock.yaml
