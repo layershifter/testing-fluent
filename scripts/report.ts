@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { resolve, join, relative } from 'node:path';
 import { gzipSync, brotliCompressSync } from 'node:zlib';
 import { explore } from 'source-map-explorer';
@@ -111,30 +111,102 @@ export async function attributeChunk(jsPath: string): Promise<PackageBytes> {
   return totals;
 }
 
+interface ChunkReport {
+  bundler: Bundler;
+  chunk: string;
+  role: 'main' | 'lazy';
+  raw: number;
+  gzip: number;
+  brotli: number;
+  packages: PackageBytes;
+}
+
+interface AppReport {
+  app: string;
+  rows: ChunkReport[];
+  tabsterInMain: Array<{ bundler: Bundler; chunk: string; bytes: number }>;
+  pass: boolean;
+}
+
+async function buildReport(app: string): Promise<AppReport> {
+  const rows: ChunkReport[] = [];
+  for (const bundler of BUNDLERS) {
+    const distDir = resolve(ROOT, 'dist', bundler, app);
+    for (const c of classifyChunks(distDir)) {
+      const buf = readFileSync(c.absPath);
+      const s = measure(buf);
+      const packages = await attributeChunk(c.absPath);
+      rows.push({ bundler, chunk: c.relPath, role: c.role, ...s, packages });
+    }
+  }
+  const tabsterInMain = rows
+    .filter((r) => r.role === 'main' && (r.packages['tabster'] ?? 0) > 0)
+    .map((r) => ({ bundler: r.bundler, chunk: r.chunk, bytes: r.packages['tabster'] }));
+  return { app, rows, tabsterInMain, pass: tabsterInMain.length === 0 };
+}
+
+function formatBytes(n: number): string {
+  if (n < 1024) return `${n}B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)}KB`;
+  return `${(n / 1024 / 1024).toFixed(2)}MB`;
+}
+
+function tabsterCell(packages: PackageBytes): string {
+  const b = packages['tabster'] ?? 0;
+  return b === 0 ? 'no' : `yes(${formatBytes(b)})`;
+}
+
+function renderTable(report: AppReport): string {
+  const header = ['bundler', 'chunk', 'role', 'raw', 'gzip', 'brotli', 'tabster'];
+  const rows = report.rows.map((r) => [
+    r.bundler,
+    r.chunk,
+    r.role,
+    formatBytes(r.raw),
+    formatBytes(r.gzip),
+    formatBytes(r.brotli),
+    tabsterCell(r.packages),
+  ]);
+  const widths = header.map((h, i) =>
+    Math.max(h.length, ...rows.map((row) => row[i].length)),
+  );
+  const pad = (cells: string[]) =>
+    cells.map((c, i) => c.padEnd(widths[i])).join('  ');
+  const lines = [pad(header), pad(widths.map((w) => '-'.repeat(w)))];
+  for (const row of rows) lines.push(pad(row));
+
+  const totals = new Map<Bundler, number>();
+  for (const r of report.rows) totals.set(r.bundler, (totals.get(r.bundler) ?? 0) + r.raw);
+  lines.push('');
+  lines.push(
+    `Totals (raw): ${[...totals.entries()]
+      .map(([b, n]) => `${b} ${formatBytes(n)}`)
+      .join(' | ')}`,
+  );
+  lines.push('');
+  if (report.pass) {
+    lines.push('tabster check: PASS — no main chunk contains tabster');
+  } else {
+    lines.push('tabster check: FAIL');
+    for (const hit of report.tabsterInMain) {
+      lines.push(`  ${hit.bundler} ${hit.chunk} contains ${formatBytes(hit.bytes)} of tabster`);
+    }
+  }
+  return lines.join('\n');
+}
+
 async function main(): Promise<void> {
   const [app] = process.argv.slice(2);
   if (!app) {
     console.error('usage: tsx scripts/report.ts <app>');
     process.exit(2);
   }
-  for (const bundler of BUNDLERS) {
-    const distDir = resolve(ROOT, 'dist', bundler, app);
-    const chunks = classifyChunks(distDir);
-    console.log(`[${bundler}]`);
-    for (const c of chunks) {
-      const buf = readFileSync(c.absPath);
-      const s = measure(buf);
-      const pkgs = await attributeChunk(c.absPath);
-      const top = Object.entries(pkgs)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
-        .map(([p, b]) => `${p}=${b}`)
-        .join(' ');
-      console.log(
-        `  ${c.role.padEnd(5)} ${c.relPath.padEnd(40)} raw=${s.raw} gzip=${s.gzip} br=${s.brotli} top:[${top}]`,
-      );
-    }
-  }
+  const report = await buildReport(app);
+  console.log(renderTable(report));
+  const jsonPath = resolve(ROOT, 'dist', `report-${app}.json`);
+  writeFileSync(jsonPath, JSON.stringify(report, null, 2));
+  console.log(`\nwrote ${relative(ROOT, jsonPath)}`);
+  if (!report.pass) process.exit(1);
 }
 
 main().catch((err) => {
