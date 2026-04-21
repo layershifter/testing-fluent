@@ -96,12 +96,10 @@ interface PackageBytes {
 }
 
 export async function attributeChunk(jsPath: string): Promise<PackageBytes> {
-  let result: Awaited<ReturnType<typeof explore>>;
-  try {
-    result = await explore(jsPath, { output: { format: 'json' }, noBorderChecks: true });
-  } catch {
-    return {};
-  }
+  const result = await explore(jsPath, {
+    output: { format: 'json' },
+    noBorderChecks: true,
+  });
   if (!('bundles' in result) || result.bundles.length === 0) return {};
   const files = result.bundles[0].files;
   const totals: PackageBytes = {};
