@@ -9,7 +9,7 @@ import {
   Button,
 } from '@fluentui/react-components';
 
-export const LazyAppC = () => (
+export const LazyDialog = () => (
   <Dialog>
     <DialogTrigger disableButtonEnhancement>
       <Button>Open dialog</Button>

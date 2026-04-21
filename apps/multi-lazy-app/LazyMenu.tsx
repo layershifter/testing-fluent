@@ -7,7 +7,7 @@ import {
   Button,
 } from '@fluentui/react-components';
 
-export const LazyAppA = () => (
+export const LazyMenu = () => (
   <Menu>
     <MenuTrigger disableButtonEnhancement>
       <Button>Open menu</Button>

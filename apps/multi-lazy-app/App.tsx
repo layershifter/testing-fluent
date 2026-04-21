@@ -1,26 +1,38 @@
 import { lazy, Suspense } from 'react';
 import { FluentProvider, webLightTheme } from '@fluentui/react-components';
 
-const LazyAppA = lazy(() =>
-  import(/* webpackChunkName: "LazyAppA" */ './LazyAppA').then((m) => ({ default: m.LazyAppA })),
+const LazyMenu = lazy(() =>
+  import(/* webpackChunkName: "LazyMenu" */ './LazyMenu').then((m) => ({ default: m.LazyMenu })),
 );
-const LazyAppB = lazy(() =>
-  import(/* webpackChunkName: "LazyAppB" */ './LazyAppB').then((m) => ({ default: m.LazyAppB })),
+const LazyPopover = lazy(() =>
+  import(/* webpackChunkName: "LazyPopover" */ './LazyPopover').then((m) => ({ default: m.LazyPopover })),
 );
-const LazyAppC = lazy(() =>
-  import(/* webpackChunkName: "LazyAppC" */ './LazyAppC').then((m) => ({ default: m.LazyAppC })),
+const LazyDialog = lazy(() =>
+  import(/* webpackChunkName: "LazyDialog" */ './LazyDialog').then((m) => ({ default: m.LazyDialog })),
+);
+const LazyTab = lazy(() =>
+  import(/* webpackChunkName: "LazyTab" */ './LazyTab').then((m) => ({ default: m.LazyTab })),
+);
+const LazyCombobox = lazy(() =>
+  import(/* webpackChunkName: "LazyCombobox" */ './LazyCombobox').then((m) => ({ default: m.LazyCombobox })),
 );
 
 export const App = () => (
   <FluentProvider theme={webLightTheme}>
     <Suspense fallback={null}>
-      <LazyAppA />
+      <LazyMenu />
     </Suspense>
     <Suspense fallback={null}>
-      <LazyAppB />
+      <LazyPopover />
     </Suspense>
     <Suspense fallback={null}>
-      <LazyAppC />
+      <LazyDialog />
+    </Suspense>
+    <Suspense fallback={null}>
+      <LazyTab />
+    </Suspense>
+    <Suspense fallback={null}>
+      <LazyCombobox />
     </Suspense>
   </FluentProvider>
 );

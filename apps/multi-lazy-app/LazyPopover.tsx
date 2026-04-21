@@ -5,7 +5,7 @@ import {
   Button,
 } from '@fluentui/react-components';
 
-export const LazyAppB = () => (
+export const LazyPopover = () => (
   <Popover>
     <PopoverTrigger disableButtonEnhancement>
       <Button>Open popover</Button>
