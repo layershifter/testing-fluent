@@ -26,12 +26,22 @@ testing-fluent/
 │   │   ├── main.tsx
 │   │   ├── App.tsx
 │   │   └── LazyMenu.tsx
-│   └── button-app/
+│   ├── button-app/
+│   │   ├── package.json
+│   │   ├── index.html
+│   │   ├── main.tsx
+│   │   ├── App.tsx
+│   │   └── LazyButton.tsx
+│   └── multi-lazy-app/
 │       ├── package.json
 │       ├── index.html
 │       ├── main.tsx
 │       ├── App.tsx
-│       └── LazyButton.tsx
+│       ├── LazyMenu.tsx
+│       ├── LazyPopover.tsx
+│       ├── LazyDialog.tsx
+│       ├── LazyTab.tsx
+│       └── LazyCombobox.tsx
 ├── configs/
 │   ├── vite.config.ts
 │   ├── webpack.config.ts
@@ -94,6 +104,34 @@ Mirrors `menu-app` in structure but the lazy component uses only `Button`, no `M
 
 Because `Button` is also eagerly imported in `App.tsx`, bundlers will typically resolve `Button` into the main chunk and the lazy chunk will contain only the wrapper module plus a pointer back to the shared Button implementation — much smaller than `menu-app`'s lazy chunk. This is expected and is the point of the comparison.
 
+## The third app: `multi-lazy-app`
+
+Five sibling lazy chunks, each exercising a different Fluent surface. Purpose: observe how each bundler's default chunk-sharing logic distributes transitive deps (notably `tabster`, used by `Menu`, `Popover`, and `Dialog`) when multiple async entry points share them.
+
+**`apps/multi-lazy-app/main.tsx`** — identical to `menu-app/main.tsx`.
+
+**`apps/multi-lazy-app/App.tsx`** — wraps the app in `FluentProvider theme={webLightTheme}` and renders five `React.lazy`-imported components, each inside its own `<Suspense fallback={null}>`. No eager Fluent components beyond `FluentProvider` — the app's main chunk intentionally contains only provider + bootstrap, so the five lazy chunks are the primary shape of interest.
+
+**Lazy components (one file each):**
+- `LazyMenu.tsx` — `Menu` + `MenuTrigger` + `MenuPopover` + `MenuList` + `MenuItem` (pulls in `tabster`).
+- `LazyPopover.tsx` — `Popover` + `PopoverTrigger` + `PopoverSurface` (pulls in `tabster`).
+- `LazyDialog.tsx` — `Dialog` + `DialogTrigger` + `DialogSurface` + `DialogBody` + `DialogTitle` + `DialogContent` + `DialogActions` (pulls in `tabster`).
+- `LazyTab.tsx` — `TabList` + `Tab` (no `tabster`).
+- `LazyCombobox.tsx` — `Combobox` + `Option` (no `tabster`).
+
+**Chunk naming.** Each `lazy(() => import(…))` call uses a `/* webpackChunkName: "<name>" */` magic comment so Webpack and Rspack emit named chunks (e.g. `LazyMenu.<hash>.js`) rather than numeric IDs. Vite/Rollup derives chunk names from source file names automatically, so the same name shows up in Vite's output too. This convention applies to all apps in the testbed.
+
+**`apps/multi-lazy-app/package.json`** — metadata:
+
+```json
+{
+  "name": "multi-lazy-app",
+  "description": "Five sibling lazy chunks: Menu, Popover, Dialog, Tab, Combobox — each a different Fluent surface."
+}
+```
+
+Expected behavior: all three bundlers extract `tabster` into a single shared lazy chunk (vendored across `LazyMenu`/`LazyPopover`/`LazyDialog`) rather than duplicating it per chunk, via each bundler's default async-chunk-sharing heuristics. The `tabster` acceptance check (no bytes in any main chunk) still holds.
+
 ## Bundler configs
 
 All three:
@@ -127,7 +165,7 @@ Builds are independent: nothing shares state between bundlers beyond the source 
 3. **Measure.** For each chunk, compute raw bytes and gzipped bytes (zlib level 9). Sum for totals.
 4. **Attribute bytes to packages.** Invoke `source-map-explorer` programmatically on each chunk with JSON output. Normalize each attributed source path to a package name: `node_modules/<pkg>` → `pkg`, `node_modules/@scope/pkg` → `@scope/pkg`, and local app source → `<app>`.
 5. **Check `tabster`.** If any chunk tagged `main` has non-zero bytes attributed to `tabster`, fail with exit code 1. Otherwise pass.
-6. **Emit a plain-text table to stdout** with columns `bundler`, `chunk`, `role`, `raw`, `gzip`, `tabster`, preceded by the app name and description header, followed by per-bundler raw totals and the `tabster` check result. No file artifacts are written.
+6. **Emit a plain-text table to stdout** with columns `bundler`, `chunk`, `role`, `raw`, `gzip`, `tabster`, preceded by the app name and description header. After the table, print two total lines: `Totals main (raw)` (initial-load size per bundler — main chunks only) and `Totals lazy (raw)` (worst-case lazy-chunk sum per bundler). Lumping main and lazy into one total conflates initial-load cost with worst-case download, so they are reported separately. Finally, print the `tabster` check result. No file artifacts are written.
 
 The reporter works identically for all three bundlers because `source-map-explorer` consumes source maps, not bundler-specific stats.
 
@@ -161,8 +199,9 @@ No ESLint / Prettier — this is a measurement harness.
 4. `pnpm report menu-app` prints a unified table with raw and gzip numbers for every chunk and reports `tabster` placement.
 5. The `tabster` check passes for `menu-app` — zero bytes of `tabster` attributed to any main chunk across all three bundlers.
 6. `tabster` does not appear in any chunk of `button-app` (main or lazy) — since no component that needs it is imported.
-7. The reporter prints the app `description` from `apps/<app>/package.json` above the table and records it in `dist/report-<app>.json`.
-8. Adding a new app is one new folder under `apps/<name>/` (with `package.json`, `index.html`, `main.tsx`, `App.tsx`, and any lazy modules) plus running `pnpm build <name>`; no config edits required.
+7. `tabster` does not appear in any main chunk of `multi-lazy-app`; bundlers must route it into one or more lazy chunks.
+8. The reporter prints the app `description` from `apps/<app>/package.json` above the table.
+9. Adding a new app is one new folder under `apps/<name>/` (with `package.json`, `index.html`, `main.tsx`, `App.tsx`, and any lazy modules) plus running `pnpm build <name>`; no config edits required.
 
 ## Out of scope
 
