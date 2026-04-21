@@ -20,11 +20,18 @@ testing-fluent/
 ├── pnpm-lock.yaml
 ├── tsconfig.json
 ├── apps/
-│   └── menu-app/
+│   ├── menu-app/
+│   │   ├── package.json            # metadata only (name, description)
+│   │   ├── index.html
+│   │   ├── main.tsx
+│   │   ├── App.tsx
+│   │   └── LazyMenu.tsx
+│   └── button-app/
+│       ├── package.json
 │       ├── index.html
 │       ├── main.tsx
 │       ├── App.tsx
-│       └── LazyMenu.tsx
+│       └── LazyButton.tsx
 ├── configs/
 │   ├── vite.config.ts
 │   ├── webpack.config.ts
@@ -56,6 +63,38 @@ Deviations from the initial spec, confirmed with the user:
 - Menu surface is `MenuPopover`, not `MenuPopoverSurface`.
 - Menu requires a `MenuTrigger`; added a trigger `Button`.
 
+**`apps/menu-app/package.json`** — metadata only (not installed; not referenced by the build). Used by the reporter for human-readable labelling:
+
+```json
+{
+  "name": "menu-app",
+  "description": "Fluent Button + Input eagerly; Menu tree (MenuTrigger/MenuPopover/MenuList/MenuItem) lazy."
+}
+```
+
+## The second app: `button-app`
+
+Mirrors `menu-app` in structure but the lazy component uses only `Button`, no `Menu`. Purpose: a comparison data point where `tabster` should not land anywhere (Menu is the only component that pulls it in).
+
+**`apps/button-app/main.tsx`** — identical to `menu-app/main.tsx`.
+
+**`apps/button-app/App.tsx`** — same structure as `menu-app/App.tsx` but imports `LazyButton` instead of `LazyMenu`.
+
+**`apps/button-app/LazyButton.tsx`** — renders a single `<Button>Lazy button</Button>`. No `Menu`, no `tabster` surface at all.
+
+**`apps/button-app/index.html`** — same as `menu-app/index.html`.
+
+**`apps/button-app/package.json`** — metadata:
+
+```json
+{
+  "name": "button-app",
+  "description": "Fluent Button + Input eagerly; Button-only lazy chunk (no Menu, no tabster)."
+}
+```
+
+Because `Button` is also eagerly imported in `App.tsx`, bundlers will typically resolve `Button` into the main chunk and the lazy chunk will contain only the wrapper module plus a pointer back to the shared Button implementation — much smaller than `menu-app`'s lazy chunk. This is expected and is the point of the comparison.
+
 ## Bundler configs
 
 All three:
@@ -84,11 +123,12 @@ Builds are independent: nothing shares state between bundlers beyond the source 
 
 `scripts/report.ts` does the following per bundler:
 
-1. **Discover chunks.** Parse the emitted `index.html` to find the entry script; mark that file as `main`. Mark all other `*.js`/`*.mjs` files in the output tree as `lazy`.
-2. **Measure.** For each chunk, compute raw bytes, gzipped bytes (zlib level 9), and brotli bytes (default quality). Sum for totals.
-3. **Attribute bytes to packages.** Invoke `source-map-explorer` programmatically on each chunk with JSON output. Normalize each attributed source path to a package name: `node_modules/<pkg>` → `pkg`, `node_modules/@scope/pkg` → `@scope/pkg`, and local app source → `<app>`.
-4. **Check `tabster`.** If any chunk tagged `main` has non-zero bytes attributed to `tabster`, fail with exit code 1. Otherwise pass.
-5. **Emit a plain-text table to stdout and a JSON file** (`dist/report-<app>.json`) containing per-chunk rows (`bundler`, `chunk`, `role`, `raw`, `gzip`, `brotli`, `packages` map) and top-level totals plus the `tabster` check result.
+1. **Read app metadata.** Load `apps/<app>/package.json` (if present) and extract the `description` field. The reporter prints it as a one-line header above the table and stores it in the JSON artifact as `AppReport.description`.
+2. **Discover chunks.** Parse the emitted `index.html` to find the entry script; mark that file as `main`. Mark all other `*.js`/`*.mjs` files in the output tree as `lazy`.
+3. **Measure.** For each chunk, compute raw bytes, gzipped bytes (zlib level 9), and brotli bytes (default quality). Sum for totals.
+4. **Attribute bytes to packages.** Invoke `source-map-explorer` programmatically on each chunk with JSON output. Normalize each attributed source path to a package name: `node_modules/<pkg>` → `pkg`, `node_modules/@scope/pkg` → `@scope/pkg`, and local app source → `<app>`.
+5. **Check `tabster`.** If any chunk tagged `main` has non-zero bytes attributed to `tabster`, fail with exit code 1. Otherwise pass.
+6. **Emit a plain-text table to stdout and a JSON file** (`dist/report-<app>.json`) containing per-chunk rows (`bundler`, `chunk`, `role`, `raw`, `gzip`, `brotli`, `packages` map), the app description, top-level totals, and the `tabster` check result.
 
 The reporter works identically for all three bundlers because `source-map-explorer` consumes source maps, not bundler-specific stats.
 
@@ -120,8 +160,10 @@ No ESLint / Prettier — this is a measurement harness.
 2. `pnpm build:vite menu-app`, `pnpm build:webpack menu-app`, `pnpm build:rspack menu-app` each produce a runnable `dist/<bundler>/menu-app/index.html` + JS chunks + source maps.
 3. Each build emits at least two JS chunks: one main, one lazy (the `LazyMenu` dynamic import).
 4. `pnpm report menu-app` prints a unified table with raw / gzip / brotli numbers for every chunk and reports `tabster` placement.
-5. The `tabster` check passes — zero bytes of `tabster` attributed to any main chunk across all three bundlers.
-6. Adding a new app is one new folder under `apps/<name>/` plus running `pnpm build <name>`; no config edits required.
+5. The `tabster` check passes for `menu-app` — zero bytes of `tabster` attributed to any main chunk across all three bundlers.
+6. `tabster` does not appear in any chunk of `button-app` (main or lazy) — since no component that needs it is imported.
+7. The reporter prints the app `description` from `apps/<app>/package.json` above the table and records it in `dist/report-<app>.json`.
+8. Adding a new app is one new folder under `apps/<name>/` (with `package.json`, `index.html`, `main.tsx`, `App.tsx`, and any lazy modules) plus running `pnpm build <name>`; no config edits required.
 
 ## Out of scope
 
