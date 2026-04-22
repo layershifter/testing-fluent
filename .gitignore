@@ -2,3 +2,5 @@ node_modules
 dist
 pnpm-lock.yaml.bak
 .DS_Store
+tabster/
+patches/react-tabster/

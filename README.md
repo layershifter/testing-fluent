@@ -74,6 +74,14 @@ Default code splitting is used throughout — no `splitChunks`/`manualChunks` cu
 - **No custom minification.** Each bundler uses its default (esbuild for Vite, Terser for Webpack, Rspack's built-in for Rspack). Size differences partially reflect minifier choice — that's the point.
 - **No CSS handling.** Fluent v9 uses Griffel (runtime CSS-in-JS); no static CSS is emitted.
 
+## Forked tabster + patched react-tabster
+
+The repo ships a custom build of `tabster` that splits each `get*` function (`getMover`, `getModalizer`, `getGroupper`, `getDeloser`, `getRestorer`, `getObservedElement`, `getOutline`, `getCrossOrigin`) into its own module and exposes them as subpath exports (`tabster/mover`, `tabster/modalizer`, …). A `pnpm patch` against `@fluentui/react-tabster` rewrites its hook imports to use those subpaths.
+
+Together this lets bundlers isolate tabster subsystems per lazy chunk: an app that only uses `Dialog` no longer pulls in `Mover`/`Groupper`/`CrossOrigin` code, and vice versa. See `tabster-split-app` for a before/after demonstration.
+
+Vendored tgz: `vendor/tabster-8.7.0.tgz`. Patch: `patches/@fluentui__react-tabster.patch`. To rebuild the tabster tgz from source, clone `microsoft/tabster` into `tabster/` and follow the instructions in that directory (the refactored source lives under gitignored `tabster/` on the author's machine).
+
 ## Specs & plans
 
 Full design and implementation history:

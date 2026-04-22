@@ -1,0 +1,86 @@
+diff --git a/lib/hooks/useActivateModal.js b/lib/hooks/useActivateModal.js
+index 59eb521b85ac585ea5ffa58efc2efd203e11acc5..3958656714f6990400d8de9dff93b46b1574d9f8 100644
+--- a/lib/hooks/useActivateModal.js
++++ b/lib/hooks/useActivateModal.js
+@@ -1,6 +1,6 @@
+ 'use client';
+ import * as React from 'react';
+-import { getModalizer } from 'tabster';
++import { getModalizer } from 'tabster/modalizer';
+ import { useTimeout } from '@fluentui/react-utilities';
+ import { useTabster } from './useTabster';
+ /**
+diff --git a/lib/hooks/useArrowNavigationGroup.js b/lib/hooks/useArrowNavigationGroup.js
+index 5efeaafd885e8883b0b0f8975edda69f2f06c8ba..3702ff496600855a3d2214339309232c573b5ef6 100644
+--- a/lib/hooks/useArrowNavigationGroup.js
++++ b/lib/hooks/useArrowNavigationGroup.js
+@@ -1,5 +1,6 @@
+ 'use client';
+-import { getMover, MoverDirections } from 'tabster';
++import { getMover } from 'tabster/mover';
++import { MoverDirections } from 'tabster';
+ import { useTabsterAttributes } from './useTabsterAttributes';
+ import { useTabster } from './useTabster';
+ /**
+diff --git a/lib/hooks/useFocusObserved.js b/lib/hooks/useFocusObserved.js
+index b4034ea0c7546fadb2bf684696ce38d9aad6a10e..d244387673cc4b93674b9b1b8d21b67e7853169b 100644
+--- a/lib/hooks/useFocusObserved.js
++++ b/lib/hooks/useFocusObserved.js
+@@ -1,6 +1,6 @@
+ 'use client';
+ import * as React from 'react';
+-import { getObservedElement } from 'tabster';
++import { getObservedElement } from 'tabster/observed-element';
+ import { useTabster } from './useTabster';
+ /**
+  * @param name - The observed element to focus
+diff --git a/lib/hooks/useFocusableGroup.js b/lib/hooks/useFocusableGroup.js
+index e2ae2820e7cef49f8ee63d4a93bc230cb711afef..ac14107947c0a926fed68b7f779a58e369bb5881 100644
+--- a/lib/hooks/useFocusableGroup.js
++++ b/lib/hooks/useFocusableGroup.js
+@@ -1,5 +1,6 @@
+ 'use client';
+-import { getGroupper, GroupperTabbabilities } from 'tabster';
++import { getGroupper } from 'tabster/groupper';
++import { GroupperTabbabilities } from 'tabster';
+ import { useTabsterAttributes } from './useTabsterAttributes';
+ import { useTabster } from './useTabster';
+ /**
+diff --git a/lib/hooks/useModalAttributes.js b/lib/hooks/useModalAttributes.js
+index cc3f4f2bbb97393ebca9e1bb1671409bbaf96017..bc2de9c9e033816806eacf1cc08822d1c14eefc9 100644
+--- a/lib/hooks/useModalAttributes.js
++++ b/lib/hooks/useModalAttributes.js
+@@ -1,7 +1,9 @@
+ 'use client';
+ import { useId } from '@fluentui/react-utilities';
+ import { useTabsterAttributes } from './useTabsterAttributes';
+-import { getModalizer, getRestorer, RestorerTypes } from 'tabster';
++import { getModalizer } from 'tabster/modalizer';
++import { getRestorer } from 'tabster/restorer';
++import { RestorerTypes } from 'tabster';
+ import { useTabster } from './useTabster';
+ const DangerousNeverHiddenAttribute = 'data-tabster-never-hide';
+ const DangerousNeverHiddenPropObject = {
+diff --git a/lib/hooks/useObservedElement.js b/lib/hooks/useObservedElement.js
+index 592656d500d92278f2592c9955cf8cf1c1388221..727a661891ef7aa00e28125dec6cd1a36111a3be 100644
+--- a/lib/hooks/useObservedElement.js
++++ b/lib/hooks/useObservedElement.js
+@@ -1,5 +1,5 @@
+ 'use client';
+-import { getObservedElement } from 'tabster';
++import { getObservedElement } from 'tabster/observed-element';
+ import { useTabster } from './useTabster';
+ import { useTabsterAttributes } from './useTabsterAttributes';
+ export function useObservedElement(name) {
+diff --git a/lib/hooks/useRestoreFocus.js b/lib/hooks/useRestoreFocus.js
+index e50b541b257f8fa0c38855257d3f0e70de6daf47..7b44398e185db22580a31e008cd643f0bade0601 100644
+--- a/lib/hooks/useRestoreFocus.js
++++ b/lib/hooks/useRestoreFocus.js
+@@ -1,5 +1,6 @@
+ 'use client';
+-import { getRestorer, getTabsterAttribute, RestorerTypes } from 'tabster';
++import { getRestorer } from 'tabster/restorer';
++import { getTabsterAttribute, RestorerTypes } from 'tabster';
+ import { useTabster } from './useTabster';
+ /**
+  * Focus will be restored to the most recent target element when it is lost from a source
