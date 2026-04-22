@@ -5,10 +5,11 @@ Bundle-size testbed comparing **Vite**, **Webpack** (`swc-loader`), and **Rspack
 ## Layout
 
 ```
-apps/              # test apps (one folder each)
-  menu-app/        # Button + Input eager; Menu lazy (pulls in tabster)
-  button-app/      # Button + Input eager; Button-only lazy (no Menu, no tabster)
-  multi-lazy-app/  # three sibling lazy chunks: Menu, Popover, Dialog
+apps/                # test apps (one folder each)
+  menu-app/          # Button + Input eager; Menu lazy (pulls in tabster)
+  button-app/        # Button + Input eager; Button-only lazy (no Menu, no tabster)
+  multi-lazy-app/    # five sibling lazy chunks: Menu, Popover, Dialog, Tab, Combobox
+  tabster-split-app/ # two lazy chunks: Modalizer (Dialog) + Mover (TabList)
 configs/           # one bundler config per file, all factories
   vite.config.ts
   webpack.config.ts
@@ -30,7 +31,7 @@ pnpm build menu-app            # all three bundlers + report
 pnpm report menu-app           # just the report (assumes builds exist)
 ```
 
-Apps supported out of the box: `menu-app`, `button-app`, `multi-lazy-app`. Adding a new app is one folder under `apps/<name>/` (with `package.json`, `index.html`, `main.tsx`, `App.tsx`, and lazy modules as desired).
+Apps supported out of the box: `menu-app`, `button-app`, `multi-lazy-app`, `tabster-split-app`. Adding a new app is one folder under `apps/<name>/` (with `package.json`, `index.html`, `main.tsx`, `App.tsx`, and lazy modules as desired).
 
 ## Example output
 

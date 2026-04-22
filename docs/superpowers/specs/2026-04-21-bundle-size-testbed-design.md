@@ -32,16 +32,23 @@ testing-fluent/
 │   │   ├── main.tsx
 │   │   ├── App.tsx
 │   │   └── LazyButton.tsx
-│   └── multi-lazy-app/
+│   ├── multi-lazy-app/
+│   │   ├── package.json
+│   │   ├── index.html
+│   │   ├── main.tsx
+│   │   ├── App.tsx
+│   │   ├── LazyMenu.tsx
+│   │   ├── LazyPopover.tsx
+│   │   ├── LazyDialog.tsx
+│   │   ├── LazyTab.tsx
+│   │   └── LazyCombobox.tsx
+│   └── tabster-split-app/
 │       ├── package.json
 │       ├── index.html
 │       ├── main.tsx
 │       ├── App.tsx
-│       ├── LazyMenu.tsx
-│       ├── LazyPopover.tsx
-│       ├── LazyDialog.tsx
-│       ├── LazyTab.tsx
-│       └── LazyCombobox.tsx
+│       ├── LazyModalizer.tsx
+│       └── LazyMover.tsx
 ├── configs/
 │   ├── vite.config.ts
 │   ├── webpack.config.ts
@@ -131,6 +138,29 @@ Five sibling lazy chunks, each exercising a different Fluent surface. Purpose: o
 ```
 
 Expected behavior: all three bundlers extract `tabster` into a single shared lazy chunk (vendored across `LazyMenu`/`LazyPopover`/`LazyDialog`) rather than duplicating it per chunk, via each bundler's default async-chunk-sharing heuristics. The `tabster` acceptance check (no bytes in any main chunk) still holds.
+
+## The fourth app: `tabster-split-app`
+
+Two lazy chunks targeting different tabster subsystems. Purpose: test whether bundlers can isolate tabster's *internal subsystems* (Modalizer vs Mover) across separate async entry points, or whether tabster is structurally monolithic enough that any usage pulls in the whole runtime.
+
+**`apps/tabster-split-app/main.tsx`** — identical to the other apps.
+
+**`apps/tabster-split-app/App.tsx`** — `FluentProvider` + two `<Suspense>`-wrapped lazy imports. No eager Fluent components beyond the provider.
+
+**Lazy components:**
+- `LazyModalizer.tsx` — `Dialog` (the minimal Modalizer consumer: `Dialog` + `DialogTrigger` + `DialogSurface` + `DialogBody` + `DialogTitle` + `DialogContent` + `DialogActions`).
+- `LazyMover.tsx` — `TabList` + `Tab` × 3 (the cleanest Mover consumer; `TabList` uses `useArrowNavigationGroup`).
+
+**`apps/tabster-split-app/package.json`** — metadata:
+
+```json
+{
+  "name": "tabster-split-app",
+  "description": "Two lazy chunks: one Modalizer consumer (Dialog), one Mover consumer (TabList). Tests whether bundlers isolate tabster subsystems per chunk."
+}
+```
+
+Observed behavior (April 2026, Webpack 5.x / Rspack 1.x / Vite 5.x with default splitChunks): **all three bundlers extract tabster into a single shared lazy chunk that both `LazyModalizer` and `LazyMover` load from.** Tabster is not split by subsystem. This confirms that tabster's `createTabster()` bootstrap statically references Modalizer, Mover, and Groupper subsystems from the same module graph, so bundler-level tree-shaking cannot separate them. Any per-subsystem split would require changes inside tabster itself (per-subsystem entry points), not bundler configuration.
 
 ## Bundler configs
 

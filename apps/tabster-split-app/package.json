@@ -1,0 +1,4 @@
+{
+  "name": "tabster-split-app",
+  "description": "Two lazy chunks: one Modalizer consumer (Dialog), one Mover consumer (TabList). Tests whether bundlers isolate tabster subsystems per chunk."
+}
